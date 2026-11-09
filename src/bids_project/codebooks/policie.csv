@@ -1,0 +1,84 @@
+Attribute;Code;Name
+p5a;1;v obci
+p5a;2;mimo obec
+p6;0;jiný druh nehody
+p6;1;srážka s jedoucím nekolejovým vozidlem
+p6;2;srážka s vozidlem zaparkovaným, odstaveným
+p6;3;srážka s pevnou překážkou
+p6;4;srážka s chodcem
+p6;5;srážka s lesní zvěří
+p6;6;srážka s domácím zvířetem
+p6;7;srážka s vlakem
+p6;8;srážka s tramvají
+p6;9;havárie
+p7;0;nepřichází v úvahu (nejde o srážku jedoucích vozidel)
+p7;1;čelní
+p7;2;boční
+p7;3;z boku
+p7;4;zezadu
+p10;0;jiné zavinění
+p10;1;řidičem motorového vozidla
+p10;2;řidičem nemotorového vozidla
+p10;3;chodcem
+p10;4;lesní zvěří, domácím zvířectvem
+p10;5;jiným účastníkem silničního provozu
+p10;6;závadou komunikace
+p10;7;technickou závadou vozidla
+p12_group;1;nezaviněná řidičem
+p12_group;2;nepřiměřená rychlost jízdy
+p12_group;3;nesprávné předjíždění
+p12_group;4;nedání přednosti v jízdě
+p12_group;5;nesprávný způsob jízdy
+p12_group;6;technická závada vozidla
+p15;1;dlažba
+p15;2;živice
+p15;3;beton
+p15;4;panely
+p15;5;štěrk
+p15;6;jiný nezpevněný povrch
+p16;0;jiný stav povrchu v době nehody
+p16;1;povrch suchý, neznečištěný
+p16;2;povrch suchý, znečištěný (písek, prach, listí, štěrk atd.)
+p16;3;povrch mokrý
+p16;4;na vozovce je bláto
+p16;5;na vozovce je náledí, ujetý sníh – posypané
+p16;6;na vozovce je náledí, ujetý sníh – neposypané
+p16;7;na vozovce je rozlitý olej, nafta apod.
+p16;8;souvislá sněhová vrstva, rozbředlý sníh
+p16;9;náhlá změna stavu vozovky
+p18;0;ztížené – jiné
+p18;1;neztížené
+p18;2;mlha
+p18;3;na počátku deště, slabý déšť, mrholení apod.
+p18;4;déšť
+p18;5;sněžení
+p18;6;tvoří se námraza, náledí
+p18;7;nárazový vítr (boční, vichřice apod.)
+p36;0;dálnice
+p36;1;silnice 1. třídy
+p36;2;silnice 2. třídy
+p36;3;silnice 3. třídy
+p36;4;uzel, tj. křižovatka sledovaná ve vybraných městech
+p36;5;komunikace sledovaná (ve vybraných městech)
+p36;6;komunikace místní
+p36;7;komunikace účelová – polní a lesní cesty atd.
+p36;8;komunikace účelová – ostatní (parkoviště, odpočívky apod.)
+p44;0;moped
+p44;1;malý motocykl (do 50 ccm)
+p44;2;motocykl (včetně sidecarů, skútrů apod.)
+p44;3;osobní automobil bez přívěsu
+p44;4;osobní automobil s přívěsem
+p44;5;nákladní automobil (včetně multikáry, autojeřábu, cisterny atd.)
+p44;6;nákladní automobil s přívěsem
+p44;7;nákladní automobil s návěsem
+p44;8;autobus
+p44;9;traktor (i s přívěsem)
+p44;10;tramvaj
+p44;11;trolejbus
+p44;12;jiné motorové vozidlo (zemědělské, lesní, stavební stroje atd.)
+p44;13;jízdní kolo
+p44;14;povoz, jízda na koni
+p44;15;jiné nemotorové vozidlo
+p44;16;vlak
+p44;17;nezjištěno, řidič ujel
+p44;18;jiný druh vozidla
