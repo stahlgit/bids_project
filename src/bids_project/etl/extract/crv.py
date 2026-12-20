@@ -14,6 +14,12 @@ do not matter. Year-of-manufacture columns become rows (one row per make x
 druh x kat x year); a bucket column such as "do 1990" or "1990 a starší"
 counts as 1990. A file without year columns uses its "Celkem" column with
 ManufactureYear = -1.
+
+The md.gov.cz CSV (`rok_zn_dr_kat`; columns pr_r_v, stare, znacka, druh, kat,
+1945 … <year>; `;` or `|` separated; cp1250, UTF-8 or UTF-16) has two more
+count columns: `stare` (vehicles older than the first year column, counted as
+1944) and `pr_r_v` (year of manufacture not given, ManufactureYear = -1).
+Rows without a make are kept as "(neuvedeno)" so the fleet totals stay whole.
 """
 from __future__ import annotations
 
@@ -34,7 +40,10 @@ from bids_project.models.dtos import CrvSnapshot, SourceFile
 log = logging.getLogger(__name__)
 
 HEADER_SEARCH_ROWS = 30
-_TOTAL_PREFIXES = ("celkem", "součet", "soucet", "total")
+_TOTAL_PREFIXES = ("celkem", "součet", "soucet")
+_TOTAL_ENGLISH = "total"     # a subtotal only without druh and kat: TOTAL is also a (trailer) make in the CRV csv
+NO_MAKE = "(neuvedeno)"
+OLDER_YEAR = 1944     # CRV column "stare" = older than 1945
 
 
 class CrvError(ValueError):
@@ -84,7 +93,7 @@ def column_year(col: str) -> int | None:
 
 
 def read_with_header_detection(path: Path) -> pl.DataFrame:
-    raw = read_rows(path)
+    raw = read_rows(path, quote_char=None)   # the CRV csv is not quoted; names contain stray "
     for i in range(min(HEADER_SEARCH_ROWS, raw.height)):
         if "znacka" in {normalize_name(v) for v in raw.row(i) if v is not None}:
             return normalize_columns(promote_header(raw, i))
@@ -98,19 +107,25 @@ def extract_file(path: Path) -> pl.DataFrame:
     def text(*names: str) -> pl.Expr:
         for n in names:
             if n in df.columns:
-                return pl.col(n).str.strip_chars()
+                e = pl.col(n).str.strip_chars()
+                return pl.when(e != "NULL").then(e)       # the CRV csv writes missing values as the text NULL
         return pl.lit(None, pl.String)
 
     keys = [text("znacka").alias("Znacka"), text("druh").alias("Druh"), text("kat", "kategorie").alias("Kat")]
     year_cols = {c: y for c in df.columns if (y := column_year(c)) is not None}
+    # CRV csv: "stare" = older than the first year, "pr_r_v" = year of manufacture not given
+    if year_cols and "stare" in df.columns:
+        year_cols["stare"] = OLDER_YEAR
+    if year_cols and "pr_r_v" in df.columns:
+        year_cols["pr_r_v"] = -1
     if year_cols:
         counts = df.select(*keys, *[to_number(c).fill_null(0).alias(c) for c in year_cols])
         out = (counts.unpivot(index=["Znacka", "Druh", "Kat"], on=list(year_cols), variable_name="col",
                               value_name="RegisteredCount")
                .with_columns(pl.col("col").replace_strict(year_cols, return_dtype=pl.Int16).alias("ManufactureYear"))
                .drop("col"))
-        log.info("%s: %d year columns (%d..%d)", path.name, len(year_cols), min(year_cols.values()),
-                 max(year_cols.values()))
+        years = [y for y in year_cols.values() if y > 0]
+        log.info("%s: %d year columns (%d..%d)", path.name, len(year_cols), min(years), max(years))
     else:
         count_col = next((c for c in df.columns if c in ("celkem", "pocet", "pocet vozidel")), None)
         if count_col is None:
@@ -119,11 +134,13 @@ def extract_file(path: Path) -> pl.DataFrame:
         out = df.select(*keys, to_number(count_col).fill_null(0).alias("RegisteredCount"),
                         pl.lit(-1, pl.Int16).alias("ManufactureYear"))
 
+    out = out.with_columns(pl.when(pl.col("Znacka").is_null() | (pl.col("Znacka") == ""))
+                           .then(pl.lit(NO_MAKE)).otherwise(pl.col("Znacka")).alias("Znacka"))
     lower = pl.col("Znacka").str.to_lowercase()
-    is_total = pl.any_horizontal([lower.str.starts_with(p) for p in _TOTAL_PREFIXES])
-    # drop subtotal / total rows, empty lines and zero counts
-    out = (out.filter(pl.col("Znacka").is_not_null() & (pl.col("Znacka") != "") & ~is_total
-                      & (pl.col("RegisteredCount") > 0))
+    is_total = pl.any_horizontal([lower.str.starts_with(p) for p in _TOTAL_PREFIXES]
+                                 + [lower.str.starts_with(_TOTAL_ENGLISH) & pl.col("Druh").is_null() & pl.col("Kat").is_null()])
+    # drop subtotal / total rows and zero counts
+    out = (out.filter(~is_total & (pl.col("RegisteredCount") > 0))
            .with_columns(pl.lit(path.name).alias("SourceFile")))
     return out
 

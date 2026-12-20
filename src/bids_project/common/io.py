@@ -18,11 +18,13 @@ from lxml import html as lxml_html
 TABLE_SUFFIXES = (".csv", ".txt", ".xls", ".xlsx", ".xlsm")
 
 
-def read_rows(path: Path) -> pl.DataFrame:
-    """The file as raw rows: String columns column_0..n, no header interpretation."""
+def read_rows(path: Path, quote_char: str | None = '"') -> pl.DataFrame:
+    """The file as raw rows: String columns column_0..n, no header interpretation.
+
+    quote_char only matters for csv/txt; None = no quoting (a stray " in a value, as in the CRV make names)."""
     suffix = path.suffix.lower()
     if suffix in (".csv", ".txt"):
-        return _read_csv(path)
+        return _read_csv(path, quote_char)
     if suffix in (".xlsx", ".xlsm"):
         return _read_excel(path)
     if suffix == ".xls":
@@ -53,16 +55,18 @@ def promote_header(raw: pl.DataFrame, row: int) -> pl.DataFrame:
 
 
 def decode_text(data: bytes, name: str = "file") -> str:
-    """UTF-8 (with or without BOM), else cp1250 (the police CSVs)."""
+    """UTF-16 (with BOM, e.g. newer CRV files), UTF-8 (with or without BOM), else cp1250 (the police CSVs)."""
+    if data[:2] in (b"\xff\xfe", b"\xfe\xff"):
+        return data.decode("utf-16")
     for enc in ("utf-8-sig", "cp1250"):
         try:
             return data.decode(enc)
         except UnicodeDecodeError:
             continue
-    raise ValueError(f"cannot decode {name} as UTF-8 or cp1250")
+    raise ValueError(f"cannot decode {name} as UTF-16, UTF-8 or cp1250")
 
 
-def _read_csv(path: Path) -> pl.DataFrame:
+def _read_csv(path: Path, quote_char: str | None = '"') -> pl.DataFrame:
     text = decode_text(path.read_bytes(), path.name)
     sample = text[:20_000]
     try:
@@ -70,7 +74,7 @@ def _read_csv(path: Path) -> pl.DataFrame:
     except csv.Error:
         sep = ";" if sample.count(";") > sample.count(",") else ","
     return pl.read_csv(io.StringIO(text), separator=sep, has_header=False, infer_schema=False,
-                       truncate_ragged_lines=True, quote_char='"')
+                       truncate_ragged_lines=True, quote_char=quote_char)
 
 
 def _read_excel(path: Path) -> pl.DataFrame:

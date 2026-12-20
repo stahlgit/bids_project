@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **CRV `rok_zn_dr_kat` csv from md.gov.cz** is read: UTF-16 / UTF-8 / cp1250,
+  `;` or `|`, no quoting (make names contain a stray `"`), `NULL` as text.
+  The `stare` (older than 1945) and `pr_r_v` (year not given) columns are
+  loaded (ManufactureYear 1944 and -1); before, about 19 % of the registered
+  vehicles were missing. Rows without a make load as `(neuvedeno)` (Ostatní),
+  and the make `TOTAL` is no longer dropped as a subtotal.
+- 21 snapshots 2016-01 … 2026-06 loaded (`data/crv/crv_<YYYY>-<MM>.csv`).
+
 ## [1.0.0] - 2026-11-08
 
 First versioned release. The ETL is now a Python package (`bids_project`) with

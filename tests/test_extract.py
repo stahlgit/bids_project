@@ -148,6 +148,28 @@ def test_crv_extract(tmp_path: Path) -> None:
     assert got == {1990: 1205, 2015: 35000}
 
 
+def test_crv_csv_md_gov_cz(tmp_path: Path) -> None:
+    # md.gov.cz rok_zn_dr_kat: UTF-16, '|' separated, not quoted (stray "), NULL text, stare / pr_r_v columns
+    lines = ["pr_r_v|stare|znacka|druh|kat|1945|2024",
+             "|0|ŠKODA|OA|M1|1|100",
+             "5|2|ŠKODA|OA|M1|0|50",
+             '|0|UAB "WESTERN"|NAT|R3A|0|3',
+             "|0|TOTAL|PNP|O1|0|4",           # TOTAL is a make here, not a subtotal
+             "|0||OA|M1|0|7",                  # no make: kept, so the fleet total stays whole
+             "|0|BETA|NULL|NULL|0|2"]
+    p = tmp_path / "crv_2026-01.csv"
+    p.write_bytes("\r\n".join(lines).encode("utf-16"))
+    snap = crv.extract(crv.snapshot_date(p.name, None), [p])
+    assert snap.snapshot_date == date(2026, 1, 31)
+    reg = snap.registry
+    assert int(reg["RegisteredCount"].sum()) == 1 + 100 + 5 + 2 + 50 + 3 + 4 + 7 + 2
+    skoda = {r["ManufactureYear"]: r["RegisteredCount"] for r in reg.filter(pl.col("Znacka") == "ŠKODA").iter_rows(named=True)}
+    assert skoda == {1945: 1, 2024: 150, -1: 5, 1944: 2}
+    assert set(reg["Znacka"]) == {"ŠKODA", 'UAB "WESTERN"', "TOTAL", crv.NO_MAKE, "BETA"}
+    beta = reg.filter(pl.col("Znacka") == "BETA")
+    assert beta["Druh"].null_count() == 1 and beta["Kat"].null_count() == 1
+
+
 # ---------------------------------------------------------------- codebooks
 
 def test_make_mapping() -> None:

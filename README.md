@@ -36,8 +36,18 @@ You need the **Microsoft ODBC Driver 17 or 18 for SQL Server** (default 17; set 
 | Folder | Where it comes from |
 |---|---|
 | `data/policie/<year>/` | **Downloaded automatically** from [policie.gov.cz → Statistika nehodovosti](https://www.policie.gov.cz/clanek/statistika-nehodovosti.aspx): the full-year archive, or for the running year the latest monthly one. It is downloaded again only when the police publish a new archive. Needs `unrar` or `bsdtar` (libarchive) to unpack RAR. A folder you fill by hand (no `.source.json` in it) is left alone; `POLICE_DOWNLOAD=0` turns downloading off. |
-| `data/crv/` | **By hand.** CRV statistics (counts by make × druh × kat × year of manufacture) from md.gov.cz, which blocks automated downloads. The snapshot date comes from the file name: `crv_2025-12-31.xlsx`, `crv_20250630.xlsx`, `crv_2025.xlsx` (= 31 Dec). Title rows above the table are fine. Without files the registry step is skipped. |
-| `data/chmi/` | **Downloaded automatically** and cached (see below). |
+| `data/crv/` | **By hand.** CRV statistics (counts by make × druh × kat × year of manufacture) from md.gov.cz, which blocks automated downloads. The snapshot date comes from the file name: `crv_2025-12-31.xlsx`, `crv_20250630.xlsx`, `crv_2025-06.csv` (= end of that month), `crv_2025.xlsx` (= 31 Dec). Title rows above the table are fine. Without files the registry step is skipped. See "CRV files" below. |
+
+CRV files (`rok_zn_dr_kat` from md.gov.cz): the downloads have confusing names
+(`2-rok_zn_dr_kat_012018.zip`, `rok_zn_dr_kat_2023_07.csv`, `2. rok_zn_dr_kat_2026_06.csv`) and
+every zip contains a file with the **same** name (`rok_zn_dr_kat.csv`). Unzip each archive on its own
+and name the csv `crv_<YYYY>-<MM>.csv` after the month in the download name (`012018` = January 2018),
+for example `data/crv/crv_2018-01.csv`; keep the original zips elsewhere (`data/crv_original/`).
+Layouts and encodings differ between files (cp1250, UTF-8, UTF-16; `;` or `|`; `pr_r_v`/`stare` before
+or after `znacka`), all of them are read. Counted columns: the years 1945…, `stare` (older, kept as 1944)
+and `pr_r_v` (year not given, `ManufactureYear = -1`). Rows without a make are loaded as `(neuvedeno)`
+(→ Ostatní). The snapshot date is the end of the named month, so the January file is the
+"end of last year" state: for KPI 5 of year *Y* use the January *Y+1* snapshot.
 
 Police file layouts (both handled):
 
