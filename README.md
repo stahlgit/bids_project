@@ -17,6 +17,52 @@ flowchart LR
 ```
 
 
+```mermaid 
+architecture-beta
+    group auto(internet)[Zdroje stahovane skriptom]
+    group manual(disk)[Zdroje dodane rucne]
+    group etl(server)[Python ETL]
+    group azure(cloud)[Azure SQL]
+
+    service policie(internet)[Policia CR nehody] in auto
+    service chmu(cloud)[CHMU pocasie] in auto
+    service crv(disk)[CRV register vozidiel] in manual
+    service ciselniky(disk)[Ciselniky CSV] in manual
+
+    service extract(server)[Extract] in etl
+    service validate(server)[Validate] in etl
+    service transform(server)[Transform] in etl
+    service load(server)[Load] in etl
+
+    service stg(database)[stg staging] in azure
+    service dw(database)[dw fakty a dimenzie] in azure
+
+    service grafana(server)[Grafana dashboardy]
+
+    junction j1
+    junction j2
+    junction j3
+    junction j4
+
+    policie:B -- T:j1
+    chmu:B -- T:j2
+    j1:R -- L:j2
+    j2:R --> L:extract
+
+    crv:T -- B:j3
+    ciselniky:T -- B:j4
+    j3:R -- L:j4
+    j4:R --> B:extract
+
+    extract:R --> L:validate
+    validate:R --> L:transform
+    transform:B --> T:load
+    load:B --> T:stg
+    stg:R --> L:dw
+    dw:R --> L:grafana
+```
+
+
 Every **accident year** and every **CRV snapshot** is a *period*. A run loads each period whose inputs changed and skips the rest, so the monthly run reloads only what is new: usually the current year.
 
 ## Setup (once)
